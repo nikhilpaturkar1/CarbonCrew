@@ -1,0 +1,332 @@
+{
+  "framework": "EFRAG Voluntary Standard",
+  "disclosure": "B3 — Energy and greenhouse gas emissions",
+  "template_version": "2.0.0",
+  "taxonomy_version": "2.0.0",
+  "template_published": "2026-11-04",
+  "template_status_as_of": "2026-11-26",
+  "template_is_current": true,
+  "template_name": "EFRAG Voluntary Standard Digital Template",
+  "template_source_url": "https://xbrl.efrag.org/downloads/vs/VS-Digital-Template-latest.xlsx",
+  "taxonomy_source_url": "https://xbrl.efrag.org/downloads/vs/VS-XBRL-Taxonomy-November-2026-v2.0.0_gha-31.zip",
+  "standard_source_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32026R1560",
+  "version_note": "The v2.0.0 B3 template has no energy-intensity-per-turnover datapoint. Do not report the VSME 1.3.0 intensity field as a v2.0.0 B3 datapoint.",
+  "fields": [
+    {
+      "id": "energy_total_mwh",
+      "label_en": "B3 - Total Energy Consumption (in MWh)",
+      "label_de": "B3 – Gesamtenergieverbrauch (in MWh)",
+      "unit": "MWh",
+      "requiredness": "required",
+      "condition": "Required by B3; the template identifies specified disclosures as voluntary for undertakings with 10 employees or less. Record applicable eligibility and do not imply that excluded disclosures were reported.",
+      "standard_paragraph": "32",
+      "template_location": "Environmental Disclosures!C2; value row 5"
+    },
+    {
+      "id": "energy_breakdown_available",
+      "label_en": "Has the undertaking obtained the necessary information to provide an energy consumption breakdown?",
+      "label_de": "Hat das Unternehmen die notwendigen Informationen beschaffen können, um eine Aufschlüsselung des Energieverbrauchs bereitzustellen?",
+      "unit": null,
+      "requiredness": "if_applicable",
+      "condition": "Voluntary for undertakings with 10 employees or less; for others, provide the breakdown when the necessary information is available.",
+      "standard_paragraph": "32",
+      "template_location": "Environmental Disclosures!C10"
+    },
+    {
+      "id": "energy_electricity_mwh",
+      "label_en": "Electricity (as reflected in utility billings)",
+      "label_de": "Strom (wie in den Rechnungen der Versorgungsunternehmen angegeben)",
+      "unit": "MWh",
+      "requiredness": "if_applicable",
+      "condition": "Report as part of the breakdown when applicable and information is available; the template provides a total column, not renewable/non-renewable columns, for electricity.",
+      "standard_paragraph": "32",
+      "template_location": "Environmental Disclosures!C12"
+    },
+    {
+      "id": "energy_self_generated_electricity_mwh",
+      "label_en": "Self-generated electricity",
+      "label_de": "Selbst erzeugter Strom",
+      "unit": "MWh",
+      "requiredness": "if_applicable",
+      "condition": "Template breakdown row; report when applicable and information is available. The template provides a total column, not renewable/non-renewable columns, for self-generated electricity.",
+      "standard_paragraph": "32",
+      "template_location": "Environmental Disclosures!C13"
+    },
+    {
+      "id": "energy_fuels_renewable_mwh",
+      "label_en": "Fuels (see Fuel Converter on Fuels worksheet)",
+      "label_de": "Brennstoffe (siehe Brennstoffumrechner im Arbeitsblatt Brennstoffe)",
+      "breakdown_axis": "Renewable",
+      "breakdown_axis_de": "Erneuerbar",
+      "unit": "MWh",
+      "requiredness": "if_applicable",
+      "condition": "Fuel breakdown when applicable and information is available.",
+      "standard_paragraph": "32",
+      "template_location": "Environmental Disclosures!C14; renewable column"
+    },
+    {
+      "id": "energy_fuels_nonrenewable_mwh",
+      "label_en": "Fuels (see Fuel Converter on Fuels worksheet)",
+      "label_de": "Brennstoffe (siehe Brennstoffumrechner im Arbeitsblatt Brennstoffe)",
+      "breakdown_axis": "Non-renewable",
+      "breakdown_axis_de": "Nicht erneuerbar",
+      "unit": "MWh",
+      "requiredness": "if_applicable",
+      "condition": "Fuel breakdown when applicable and information is available.",
+      "standard_paragraph": "32",
+      "template_location": "Environmental Disclosures!C14; non-renewable column"
+    },
+    {
+      "id": "energy_fuels_total_mwh",
+      "label_en": "Fuels (see Fuel Converter on Fuels worksheet)",
+      "label_de": "Brennstoffe (siehe Brennstoffumrechner im Arbeitsblatt Brennstoffe)",
+      "breakdown_axis": "Total renewable and non-renewable",
+      "breakdown_axis_de": "Gesamte erneuerbare und nicht erneuerbare Energie",
+      "unit": "MWh",
+      "requiredness": "if_applicable",
+      "condition": "Template breakdown total; calculate deterministically from the disclosed fuel breakdown or provide the total.",
+      "standard_paragraph": "32",
+      "template_location": "Environmental Disclosures!C14; total column"
+    },
+    {
+      "id": "ghg_scope1_gross_tco2e",
+      "label_en": "Gross Scope 1 GHG Emissions",
+      "label_de": "Scope 1-Brutto-Treibhausgasemissionen",
+      "unit": "tCO2e",
+      "requiredness": "required",
+      "condition": "Report as estimated absolute emissions under VS B3. Preserve uncertainty and the estimation method; do not describe an estimate as measured.",
+      "standard_paragraph": "33(a)",
+      "template_location": "Environmental Disclosures!C22"
+    },
+    {
+      "id": "ghg_scope2_location_based_tco2e",
+      "label_en": "Gross Scope 2 location-based GHG Emissions",
+      "label_de": "Standortbezogene Scope 2-Brutto-Treibhausgasemissionen",
+      "unit": "tCO2e",
+      "requiredness": "required",
+      "condition": "Report as estimated absolute emissions under VS B3. Preserve uncertainty and the estimation method; do not describe an estimate as measured.",
+      "standard_paragraph": "33(b)",
+      "template_location": "Environmental Disclosures!C23"
+    },
+    {
+      "id": "ghg_scope2_market_based_tco2e",
+      "label_en": "[Disclosure stemming from EFRAG non-mandatory guidance] Gross Scope 2 market-based GHG Emissions",
+      "label_de": "Marktbasierte Scope 2-Brutto-Treibhausgasemissionen",
+      "unit": "tCO2e",
+      "requiredness": "optional",
+      "condition": "Disclosure stemming from EFRAG non-mandatory guidance; not a mandatory VS B3 disclosure.",
+      "standard_paragraph": null,
+      "template_location": "Environmental Disclosures!C24"
+    },
+    {
+      "id": "ghg_scope1_scope2_location_based_total_tco2e",
+      "label_en": "Total Scope 1 and Scope 2 GHG Emissions (location-based)",
+      "label_de": "Gesamte Scope 1- und Scope 2-Treibhausgasemissionen (standortbezogen)",
+      "unit": "tCO2e",
+      "requiredness": "required",
+      "condition": "Deterministically sum estimated absolute Scope 1 and location-based Scope 2 emissions.",
+      "standard_paragraph": "33",
+      "template_location": "Environmental Disclosures!C25"
+    },
+    {
+      "id": "ghg_scope1_scope2_market_based_total_tco2e",
+      "label_en": "Total Scope 1 and Scope 2 GHG emissions (market-based)",
+      "label_de": "Gesamte Scope 1- und Scope 2-Treibhausgasemissionen (marktbasiert)",
+      "unit": "tCO2e",
+      "requiredness": "optional",
+      "condition": "Optional template disclosure; requires market-based Scope 2 data.",
+      "standard_paragraph": null,
+      "template_location": "Environmental Disclosures!C26"
+    },
+    {
+      "id": "scope3_entity_specific_disclosed",
+      "label_en": "Is the undertaking disclosing entity-specific information on Scope 3 emissions (in tCO2e)?",
+      "label_de": "Macht das Unternehmen unternehmensspezifische Angaben zu Scope 3-Emissionen (in tCO2e)?",
+      "unit": null,
+      "requiredness": "optional",
+      "condition": "Voluntary for undertakings with 10 employees or less; otherwise disclose entity-specific Scope 3 information where applicable.",
+      "standard_paragraph": "49-52",
+      "template_location": "Environmental Disclosures!C29"
+    },
+    {
+      "id": "scope3_category_1_purchased_goods_services_tco2e",
+      "label_en": "1. Purchased Goods and Services",
+      "label_de": "1. Eingekaufte Waren und Dienstleistungen",
+      "unit": "tCO2e",
+      "requiredness": "if_applicable",
+      "condition": "If applicable when reporting entity-specific Scope 3; voluntary for undertakings with 10 employees or less.",
+      "standard_paragraph": "51",
+      "template_location": "Environmental Disclosures!C30"
+    },
+    {
+      "id": "scope3_category_2_capital_goods_tco2e",
+      "label_en": "2. Capital Goods",
+      "label_de": "2. Investitionsgüter",
+      "unit": "tCO2e",
+      "requiredness": "if_applicable",
+      "condition": "If applicable when reporting entity-specific Scope 3; voluntary for undertakings with 10 employees or less.",
+      "standard_paragraph": "51",
+      "template_location": "Environmental Disclosures!C31"
+    },
+    {
+      "id": "scope3_category_3_fuel_energy_tco2e",
+      "label_en": "3. Fuel- and Energy-Related Activities (Not Included in Scope 1 or Scope 2)",
+      "label_de": "3. Brennstoff- und energiebezogene Tätigkeiten (nicht in Scope 1 oder Scope 2 enthalten)",
+      "unit": "tCO2e",
+      "requiredness": "if_applicable",
+      "condition": "If applicable when reporting entity-specific Scope 3; voluntary for undertakings with 10 employees or less.",
+      "standard_paragraph": "51",
+      "template_location": "Environmental Disclosures!C32"
+    },
+    {
+      "id": "scope3_category_4_upstream_transport_tco2e",
+      "label_en": "4. Upstream Transportation and Distribution",
+      "label_de": "4. Vorgelagereter Transport und Vertrieb",
+      "unit": "tCO2e",
+      "requiredness": "if_applicable",
+      "condition": "If applicable when reporting entity-specific Scope 3; voluntary for undertakings with 10 employees or less.",
+      "standard_paragraph": "51",
+      "template_location": "Environmental Disclosures!C33"
+    },
+    {
+      "id": "scope3_category_5_waste_tco2e",
+      "label_en": "5. Waste Generated in Operations",
+      "label_de": "5. Im Rahmen der Geschäftstätigkeiten anfallender Abfall",
+      "unit": "tCO2e",
+      "requiredness": "if_applicable",
+      "condition": "If applicable when reporting entity-specific Scope 3; voluntary for undertakings with 10 employees or less.",
+      "standard_paragraph": "51",
+      "template_location": "Environmental Disclosures!C34"
+    },
+    {
+      "id": "scope3_category_6_business_travel_tco2e",
+      "label_en": "6. Business Travel",
+      "label_de": "6. Geschäftsreisen",
+      "unit": "tCO2e",
+      "requiredness": "if_applicable",
+      "condition": "If applicable when reporting entity-specific Scope 3; voluntary for undertakings with 10 employees or less.",
+      "standard_paragraph": "51",
+      "template_location": "Environmental Disclosures!C35"
+    },
+    {
+      "id": "scope3_category_7_employee_commuting_tco2e",
+      "label_en": "7. Employee Commuting",
+      "label_de": "7. Pendeln der Arbeitskräfte",
+      "unit": "tCO2e",
+      "requiredness": "if_applicable",
+      "condition": "If applicable when reporting entity-specific Scope 3; voluntary for undertakings with 10 employees or less.",
+      "standard_paragraph": "51",
+      "template_location": "Environmental Disclosures!C36"
+    },
+    {
+      "id": "scope3_category_8_upstream_leased_assets_tco2e",
+      "label_en": "8. Upstream Leased Assets",
+      "label_de": "8. Vorgelagerte Leasinggüter",
+      "unit": "tCO2e",
+      "requiredness": "if_applicable",
+      "condition": "If applicable when reporting entity-specific Scope 3; voluntary for undertakings with 10 employees or less.",
+      "standard_paragraph": "51",
+      "template_location": "Environmental Disclosures!C37"
+    },
+    {
+      "id": "scope3_category_9_downstream_transport_tco2e",
+      "label_en": "9. Downstream Transportation and Distribution",
+      "label_de": "9. Nachgelagerter Transport und Vertrieb",
+      "unit": "tCO2e",
+      "requiredness": "if_applicable",
+      "condition": "If applicable when reporting entity-specific Scope 3; voluntary for undertakings with 10 employees or less.",
+      "standard_paragraph": "51",
+      "template_location": "Environmental Disclosures!C38"
+    },
+    {
+      "id": "scope3_category_10_processing_sold_products_tco2e",
+      "label_en": "10. Processing of Sold Products",
+      "label_de": "10. Verarbeitung verkaufter Produkte",
+      "unit": "tCO2e",
+      "requiredness": "if_applicable",
+      "condition": "If applicable when reporting entity-specific Scope 3; voluntary for undertakings with 10 employees or less.",
+      "standard_paragraph": "51",
+      "template_location": "Environmental Disclosures!C39"
+    },
+    {
+      "id": "scope3_category_11_use_sold_products_tco2e",
+      "label_en": "11. Use of Sold Products",
+      "label_de": "11. Verwendung verkaufter Produkte",
+      "unit": "tCO2e",
+      "requiredness": "if_applicable",
+      "condition": "If applicable when reporting entity-specific Scope 3; voluntary for undertakings with 10 employees or less.",
+      "standard_paragraph": "51",
+      "template_location": "Environmental Disclosures!C40"
+    },
+    {
+      "id": "scope3_category_12_end_of_life_products_tco2e",
+      "label_en": "12. End-of-Life Treatment of Sold Products",
+      "label_de": "12. Behandlung verkaufter Produkte am Ende der Lebensdauer",
+      "unit": "tCO2e",
+      "requiredness": "if_applicable",
+      "condition": "If applicable when reporting entity-specific Scope 3; voluntary for undertakings with 10 employees or less.",
+      "standard_paragraph": "51",
+      "template_location": "Environmental Disclosures!C41"
+    },
+    {
+      "id": "scope3_category_13_downstream_leased_assets_tco2e",
+      "label_en": "13. Downstream Leased Assets",
+      "label_de": "13. Nachgelagerte Leasinggüter",
+      "unit": "tCO2e",
+      "requiredness": "if_applicable",
+      "condition": "If applicable when reporting entity-specific Scope 3; voluntary for undertakings with 10 employees or less.",
+      "standard_paragraph": "51",
+      "template_location": "Environmental Disclosures!C42"
+    },
+    {
+      "id": "scope3_category_14_franchises_tco2e",
+      "label_en": "14. Franchises",
+      "label_de": "14. Franchises",
+      "unit": "tCO2e",
+      "requiredness": "if_applicable",
+      "condition": "If applicable when reporting entity-specific Scope 3; voluntary for undertakings with 10 employees or less.",
+      "standard_paragraph": "51",
+      "template_location": "Environmental Disclosures!C43"
+    },
+    {
+      "id": "scope3_category_15_investments_tco2e",
+      "label_en": "15. Investments",
+      "label_de": "15. Investitionen",
+      "unit": "tCO2e",
+      "requiredness": "if_applicable",
+      "condition": "If applicable when reporting entity-specific Scope 3; voluntary for undertakings with 10 employees or less.",
+      "standard_paragraph": "51",
+      "template_location": "Environmental Disclosures!C44"
+    },
+    {
+      "id": "scope3_total_tco2e",
+      "label_en": "Total Scope 3 GHG emissions",
+      "label_de": "Gesamte Scope 3-Treibhausgasemissionen",
+      "unit": "tCO2e",
+      "requiredness": "if_applicable",
+      "condition": "Only if entity-specific Scope 3 is disclosed; the template permits entering a total directly instead of category-level data.",
+      "standard_paragraph": "49-52",
+      "template_location": "Environmental Disclosures!C45"
+    },
+    {
+      "id": "ghg_scope1_scope2_scope3_location_based_total_tco2e",
+      "label_en": "Total Scope 1, Scope 2 and Scope 3 GHG Emissions (location-based)",
+      "label_de": "Gesamte Scope 1-, Scope 2- und Scope 3-Treibhausgasemissionen (standortbezogen)",
+      "unit": "tCO2e",
+      "requiredness": "if_applicable",
+      "condition": "Template total when entity-specific Scope 3 is disclosed.",
+      "standard_paragraph": "52",
+      "template_location": "Environmental Disclosures!C46"
+    },
+    {
+      "id": "ghg_scope1_scope2_scope3_market_based_total_tco2e",
+      "label_en": "Total Scope 1, Scope 2 and Scope 3 GHG Emissions (market-based)",
+      "label_de": "Gesamte Scope 1-, Scope 2- und Scope 3-Treibhausgasemissionen (marktbasiert)",
+      "unit": "tCO2e",
+      "requiredness": "optional",
+      "condition": "Optional template total; requires entity-specific Scope 3 and market-based Scope 2 data.",
+      "standard_paragraph": null,
+      "template_location": "Environmental Disclosures!C47"
+    }
+  ]
+}

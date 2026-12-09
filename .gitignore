@@ -1,0 +1,27 @@
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+.cache/
+data/
+runs/
+*.py[cod]
+
+
+# OS and editor files
+.DS_Store
+~$*
+*.swp
+
+# Secrets and local settings
+.env
+.env.*
+.claude/settings.local.json
+
+# Generated outputs
+eval/report.md
+
+# Presentation decks (share them outside the repository)
+docs/deck/
+*.pptx

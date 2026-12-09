@@ -1,0 +1,1 @@
+"""CarbonCrew application package."""

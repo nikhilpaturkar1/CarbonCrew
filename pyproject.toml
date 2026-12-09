@@ -1,0 +1,51 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "carboncrew"
+version = "0.1.0"
+description = "Verifiable document-to-carbon-footprint prototype"
+requires-python = ">=3.11"
+dependencies = [
+    "pydantic>=2,<3",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=7",
+    "ruff>=0.5",
+]
+data = [
+    "openpyxl>=3.1,<4",
+]
+synth = [
+    "Pillow>=10,<13",
+    "pypdfium2>=4.30,<5",
+    "xhtml2pdf>=0.2.17,<0.3",
+]
+# PDF text for the slice, and the optional Claude backend.
+pdf = [
+    "pypdfium2>=4.30,<5",
+]
+claude = [
+    "anthropic>=1",
+]
+# Optional local OCR and barcode detection for tools.redact.
+redact = [
+    "Pillow>=10,<13",
+    "pypdfium2>=4.30,<5",
+    "pytesseract>=0.3.13,<1",
+    "zxing-cpp>=2.2,<3",
+]
+
+[tool.setuptools.packages.find]
+include = ["carbon_crew*", "eval*", "synth*", "tools*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+

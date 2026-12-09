@@ -1,0 +1,80 @@
+{
+  "framework": "EFRAG Voluntary Standard",
+  "template_version": "2.0.0",
+  "template_published": "2026-11-04",
+  "template_source_url": "https://xbrl.efrag.org/downloads/vs/VS-Digital-Template-latest.xlsx",
+  "taxonomy_version": "2.0.0",
+  "taxonomy_source_url": "https://xbrl.efrag.org/downloads/vs/VS-XBRL-Taxonomy-November-2026-v2.0.0_gha-31.zip",
+  "activity_category_mappings": {
+    "electricity": {
+      "field_ids": [
+        "energy_total_mwh",
+        "energy_electricity_mwh",
+        "ghg_scope2_location_based_tco2e",
+        "ghg_scope2_market_based_tco2e"
+      ],
+      "notes": "Purchased electricity contributes to total energy. The v2.0.0 breakdown template has a total column for electricity but no renewable/non-renewable split. The market-based field stems from non-mandatory EFRAG guidance and requires applicable supplier/contractual data. Do not select an upstream Scope 3 factor as the Scope 2 factor."
+    },
+    "district_heat": {
+      "field_ids": [
+        "energy_total_mwh",
+        "ghg_scope2_location_based_tco2e",
+        "ghg_scope2_market_based_tco2e"
+      ],
+      "notes": "Purchased heat contributes to total energy and location-based Scope 2. The v2.0.0 energy breakdown has no separate district-heat row. Prefer supplier-specific heat factors when available."
+    },
+    "fuel": {
+      "field_ids": [
+        "energy_total_mwh",
+        "energy_fuels_renewable_mwh",
+        "energy_fuels_nonrenewable_mwh",
+        "energy_fuels_total_mwh",
+        "ghg_scope1_gross_tco2e"
+      ],
+      "notes": "Use Scope 1 factors only for fuels burned in sources owned or controlled by the organization. Convert fuel quantities to MWh only with a documented unit/energy conversion; do not infer missing calorific values."
+    },
+    "vehicle": {
+      "field_ids": [
+        "ghg_scope1_gross_tco2e"
+      ],
+      "notes": "Use Scope 1 only for owned/controlled vehicles. UBA distance-based vehicle factors estimate emissions but do not provide energy-consumption MWh; use fuel-quantity activity data for B3 energy totals."
+    },
+    "mobile_equipment": {
+      "field_ids": [
+        "ghg_scope1_gross_tco2e"
+      ],
+      "notes": "Use Scope 1 only for equipment owned or controlled by the organization."
+    },
+    "business_travel": {
+      "field_ids": [
+        "scope3_category_6_business_travel_tco2e"
+      ],
+      "notes": "Scope 3 category 6 is voluntary for undertakings with 10 employees or less; otherwise report where applicable when disclosing entity-specific Scope 3. UBA sheet 08 factors cover travel and commuting together; classify from source activity, not from the factor row."
+    },
+    "employee_commuting": {
+      "field_ids": [
+        "scope3_category_7_employee_commuting_tco2e"
+      ],
+      "notes": "Scope 3 category 7 is voluntary for undertakings with 10 employees or less; otherwise report where applicable when disclosing entity-specific Scope 3. UBA sheet 08 does not distinguish commuting from business travel."
+    },
+    "cloud_ai": {
+      "field_ids": [
+        "scope3_category_1_purchased_goods_services_tco2e"
+      ],
+      "status": "provisional",
+      "notes": "Potential Scope 3 category 1 for purchased cloud/AI services; confirm boundary and classification. The selected UBA tables contain no cloud/AI usage factor. Missing factor must remain explicit."
+    }
+  },
+  "calculation_rules": {
+    "energy_total_mwh": "Sum documented energy consumption inputs after deterministic unit conversion. Do not convert emissions back into energy.",
+    "ghg_scope1_scope2_location_based_total_tco2e": "Sum Scope 1 and location-based Scope 2 emissions in code.",
+    "ghg_scope1_scope2_market_based_total_tco2e": "Sum Scope 1 and market-based Scope 2 emissions in code; output only when market-based Scope 2 is supported.",
+    "scope3_total_tco2e": "Sum disclosed category emissions in code, or preserve a separately reported total; never add a reported total to its category sum.",
+    "ghg_estimation": "B3 labels the disclosure as estimated absolute greenhouse gas emissions. Preserve the method and uncertainty range; do not imply values are measured."
+  },
+  "applicability_note": "The v2.0.0 workbook identifies the energy breakdown and entity-specific Scope 3 disclosure as voluntary for undertakings with 10 employees or less. Track undertaking size/applicability before presenting either disclosure as required.",
+  "unmapped_activity_categories": [
+    "cloud_ai has no factor in the included UBA sheets.",
+    "Other Scope 3 categories require activity data and factors beyond this scoped UBA extract."
+  ]
+}
