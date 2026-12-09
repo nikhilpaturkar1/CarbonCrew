@@ -8,28 +8,31 @@ evidence grade that says how much of it is backed by checked documents.
 Built for the course *Frontier Systems* (Winter 2026/27) at Leibniz University Hannover,
 theme "AI for Good". Team: Nikhil Paturkar and Vimal Subbiah.
 
-> **Status: early prototype.** Everything has been tested on synthetic (fictional) documents
-> only. No real bills have been run through it yet.
+> **Status: early prototype.** Tested on synthetic documents and on eight public sample bills
+> (real layouts, invented values). No real organisation's bills have been run through it yet.
 
 ## What works today
 
 | Area | What it does |
 |---|---|
-| Bill reading | Electricity and gas bills (text PDFs). Three interchangeable readers: label-matching rules, a local model through Ollama, or the Claude API |
+| Bill reading | Electricity and gas bills as PDFs or images. Text comes from the PDF text layer or, page by page, from local OCR (Tesseract). Three interchangeable readers: label-matching rules, a local model through Ollama, or the Claude API |
 | Checks | Every value must appear in its quoted line of the bill; billed gas energy must match volume × conversion |
 | Calculation | Emissions in code from the official German UBA factor table (v2.1). Gas uses the calorific basis the bill states, or a range when it does not |
+| Investigator | Code checks a year of bills for gaps, duplicates, corrected bills, overlaps and implausible amounts, then a drafting agent writes a request for each gap; code rejects drafts with wrong dates or invented figures. See [docs/INVESTIGATOR.md](docs/INVESTIGATOR.md) |
+| Real organisations' records | Reads released energy certificates of public buildings (electricity, gas, district heat), checks every value, calculates and grades each building. See [docs/ENERGY_CERTIFICATES.md](docs/ENERGY_CERTIFICATES.md) |
 | Evidence grade | A / B / C by how much of the period is covered by checked documents, with gaps, duplicates and assumptions listed. Computed by code only |
 | Test material | 100 synthetic bills across 11 document types, and a 300-email synthetic mailbox with duplicates, corrected bills and prompt-injection samples |
 | Real-document prep | A local redaction tool and a bilingual consent kit |
 | Reference data | UBA v2.1 emission factors and the EU voluntary standard (VS 2.0.0) field map for disclosure B3 |
-| Tests | 58 tests (`pytest`) and lint (`ruff`) |
+| Tests | 89 tests (`pytest`) and lint (`ruff`) |
 
 ## Not built yet
 
 | Planned | State |
 |---|---|
-| Investigator: cross-checks across documents (missing months, duplicates, corrected bills) and a drafted request for each gap | Not started (`collect`, `validate`, `chase` are placeholders) |
-| Scanned bills (OCR) and real-document ingestion | Not started (`ingest` is a placeholder) |
+| Investigator: meter-reading continuity, reading from mailboxes, harder test sets | Not started; v1 is built (see above) |
+| Reading real bill layouts (sub-periods, meter tables, reading codes) | Not started: the rules reader finds nothing on real sample bills, see [docs/REAL_LAYOUT_TEST.md](docs/REAL_LAYOUT_TEST.md) |
+| Ingestion from folders or mailboxes | Not started (`ingest` is a placeholder) |
 | Fuel, travel and cloud/AI-usage calculations | Not started (`normalize`, `ai_usage` are placeholders) |
 | Report in the voluntary standard's shape | Not started (`report` is a placeholder) |
 | Agents that help run the project (channel and funder mapper, market and regulation tracker) | Proposed only |
@@ -63,7 +66,7 @@ python -m carbon_crew.pipeline data/synthetic --out runs/slice --source-type syn
 Claude API (install `".[claude]"` and set up credentials); real documents also require `--redacted`
 after a manual check.
 
-Optional extras: `data` (rebuild the factor table), `synth` (synthetic documents), `pdf` (reading PDFs),
+Optional extras: `data` (rebuild the factor table), `synth` (synthetic documents), `pdf` (reading PDFs), `ocr` (scans, with Tesseract installed),
 `claude` (Claude API reader), `redact` (local redaction tool, also needs Tesseract).
 Full commands are in [docs/USAGE.md](docs/USAGE.md).
 
@@ -72,6 +75,14 @@ Full commands are in [docs/USAGE.md](docs/USAGE.md).
 After one round of fixes, two small local models and the rules baseline each read 94 of 94 fields
 correctly on 26 new synthetic bills built from the same templates. Simple rules matching the models
 suggests reading templated bills is easy; the value is in the checks. This is not real-world accuracy.
+On eight public sample bills with real layouts, the rules reader found nothing; with Claude as the reader,
+every quote was found on its bill and 9 of 10 bill sections got an emission and an evidence grade
+(readings not yet checked by a person).
+See [docs/REAL_LAYOUT_TEST.md](docs/REAL_LAYOUT_TEST.md).
+
+Catch rate: injecting 160 errors one at a time into a clean synthetic year, the checks catch 98%
+(156-157 of 160 on three generated years) with no false alarm on the clean years. See
+[docs/CATCH_RATE.md](docs/CATCH_RATE.md).
 
 ## Repository layout
 

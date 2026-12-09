@@ -28,6 +28,12 @@ synth = [
 pdf = [
     "pypdfium2>=4.30,<5",
 ]
+# Local OCR for scans and redacted copies (also needs the Tesseract program).
+ocr = [
+    "Pillow>=10,<13",
+    "pypdfium2>=4.30,<5",
+    "pytesseract>=0.3.13,<1",
+]
 claude = [
     "anthropic>=1",
 ]

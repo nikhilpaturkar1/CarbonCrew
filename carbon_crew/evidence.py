@@ -35,6 +35,7 @@ class Item:
     end: date | None
     documented: bool
     assumption: bool = False
+    estimated: bool = False  # part of the period rests on a reading the bill marks as estimated
 
 
 class DateRange(BaseModel):
@@ -55,6 +56,7 @@ class CategoryEvidence(BaseModel):
     documents_used: int
     documents_needing_review: int
     assumptions: int
+    estimated_readings: int
     notes: list[str]
 
 
@@ -80,8 +82,13 @@ def item_from(extraction: Extraction, result: Result) -> Item:
         emission.activity.period.start,
         emission.activity.period.end,
         documented=all(f.status == FieldStatus.OK for f in extraction.fields),
-        assumption=emission.low != emission.high,
+        assumption=emission.low != emission.high or _factor_year_assumed(result.notes),
+        estimated=any(f.name.startswith("estimated_reading_") for f in extraction.fields),
     )
+
+
+def _factor_year_assumed(notes: Iterable[str]) -> bool:
+    return any(note.startswith(("emission factor is for", "secondary source")) for note in notes)
 
 
 def _ranges(days: Iterable[int]) -> list[tuple[date, date]]:
@@ -100,7 +107,7 @@ def _ranges(days: Iterable[int]) -> list[tuple[date, date]]:
 def _category(category: str, items: list[Item], start: date, end: date) -> CategoryEvidence:
     period_days = set(range(start.toordinal(), end.toordinal() + 1))
     covered: dict[int, int] = defaultdict(int)
-    used = review = assumptions = 0
+    used = review = assumptions = estimated = 0
     for item in items:
         if not item.documented or item.start is None or item.end is None:
             review += 1
@@ -110,6 +117,7 @@ def _category(category: str, items: list[Item], start: date, end: date) -> Categ
             continue
         used += 1
         assumptions += int(item.assumption)
+        estimated += int(item.estimated)
         for day in days:
             covered[day] += 1
 
@@ -124,9 +132,11 @@ def _category(category: str, items: list[Item], start: date, end: date) -> Categ
     if overlap_days:
         notes.append("overlapping documents: possible duplicate, counted once")
     if assumptions:
-        notes.append("an assumption was needed (for example the gas calorific basis)")
+        notes.append("an assumption was needed (for example the gas calorific basis or the factor year)")
+    if estimated:
+        notes.append("part of the period rests on meter readings the bill marks as estimated")
 
-    if coverage >= FULL and not (review or overlap_days or assumptions):
+    if coverage >= FULL and not (review or overlap_days or assumptions or estimated):
         grade = "A"
     elif coverage >= PARTIAL:
         grade = "B"
@@ -141,6 +151,7 @@ def _category(category: str, items: list[Item], start: date, end: date) -> Categ
         documents_used=used,
         documents_needing_review=review,
         assumptions=assumptions,
+        estimated_readings=estimated,
         notes=notes,
     )
 
@@ -185,13 +196,17 @@ def items_from_results(documents: list[dict]) -> list[Item]:
             start, end = date.fromisoformat(period["start"]), date.fromisoformat(period["end"])
         else:
             start = end = None
-            if "period_start" in fields and "period_end" in fields:
-                start = date.fromisoformat(fields["period_start"]["value"])
-                end = date.fromisoformat(fields["period_end"]["value"])
+            dates = [fields.get(name) for name in ("period_start", "period_end")]
+            if all(f is not None and f["status"] == "ok" for f in dates):
+                start = date.fromisoformat(dates[0]["value"])
+                end = date.fromisoformat(dates[1]["value"])
+        notes = doc.get("notes", [])
         items.append(Item(
             doc["doc_id"], category, start, end,
             documented=emission is not None and all(f["status"] == "ok" for f in doc["fields"]),
-            assumption=bool(emission) and emission["low"] != emission["high"],
+            assumption=bool(emission) and (emission["low"] != emission["high"]
+                                           or _factor_year_assumed(notes)),
+            estimated=any(name.startswith("estimated_reading_") for name in fields),
         ))
     return items
 

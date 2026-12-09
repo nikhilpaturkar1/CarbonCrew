@@ -2,18 +2,21 @@
 
 from __future__ import annotations
 
+import hashlib
+import json
 import re
 from collections.abc import Callable
+from pathlib import Path
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict
 
-from carbon_crew.ground import is_grounded, number_style, parse_date, parse_number
+from carbon_crew.ground import is_grounded, number_style, parse_date, parse_number, quote_in_text
 from carbon_crew.llm import LLMClient
 from carbon_crew.prompting import format_untrusted_source
 from carbon_crew.schemas import Extraction, Field, FieldStatus
 
-PROMPT_VERSION = "bill-v2"
+PROMPT_VERSION = "bill-v3"
 
 
 class Quoted(BaseModel):
@@ -26,7 +29,7 @@ class Quoted(BaseModel):
 class BillReading(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    kind: Literal["electricity", "gas", "other"]
+    kind: Literal["electricity", "gas", "district_heat", "heating_oil", "other"]
     period_start: Quoted | None
     period_end: Quoted | None
     energy_kwh: Quoted | None
@@ -35,9 +38,36 @@ class BillReading(BaseModel):
     zustandszahl: Quoted | None
     energy_basis: Literal["brennwert", "heizwert"] | None
     energy_basis_quote: str | None
+    # Consumption lines for sub-periods, used when no single total is printed (code adds them).
+    energy_kwh_parts: list[Quoted] = []
+    # Meter readings the bill itself marks as estimated, calculated or extrapolated.
+    estimated_readings: list[Quoted] = []
+    # A line showing the meter was swapped during the period.
+    meter_change: Quoted | None = None
+    # Document facts the investigator uses to find duplicates and corrected bills.
+    invoice_number: Quoted | None = None
+    issue_date: Quoted | None = None
+    corrects_invoice: Quoted | None = None  # the invoice number this bill replaces, if stated
+    supplier: Quoted | None = None
+    # The energy carrier as printed, e.g. "Nah-/Fernwärme aus KWK, fossiler Brennstoff".
+    carrier: Quoted | None = None
+    # A line stating the unit when the value's own line has none, e.g. a table header "[kWh]".
+    unit_quote: str | None = None
 
 
-Reader = Callable[[str], BillReading]
+class BillDocument(BaseModel):
+    """One file can hold several bills, e.g. electricity and gas: one section per energy type."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    sections: list[BillReading]
+
+
+Reader = Callable[[str], BillReading | BillDocument]
+
+
+def sections_of(result: BillReading | BillDocument) -> list[BillReading]:
+    return list(result.sections) if isinstance(result, BillDocument) else [result]
 
 # name on BillReading -> (unit, field name when electricity, field name when gas)
 _NUMERIC = {
@@ -52,6 +82,25 @@ _NUMERIC = {
 _SUFFIX = re.compile(r"\s*(?:kWh/m(?:3|³)|kWh|m3|m³|date)$", re.IGNORECASE)
 # A value for these fields only counts if its quoted line names the field.
 _REQUIRED_LABEL = {"zustandszahl": r"zustandszahl|z-zahl"}
+# A quantity only counts if its unit follows it on the quoted line, so a euro amount, a price per
+# kWh or a value printed in MWh cannot pass as kWh.
+_UNIT_AFTER = {"kWh": r"kwh(?!\s*/)", "m3": r"m(?:3|³)\b", "kWh/m3": r"kwh\s*/\s*m"}
+
+
+def _unit_in_header(unit: str | None, header: str | None, text: str) -> bool:
+    """The unit may come from a header line, if that line is really in the document."""
+    pattern = _UNIT_AFTER.get(unit or "")
+    if pattern is None or not header:
+        return False
+    return quote_in_text(header, text) and re.search(pattern, header, re.IGNORECASE) is not None
+
+
+def _unit_follows(raw: str, quote: str, unit: str | None) -> bool:
+    pattern = _UNIT_AFTER.get(unit or "")
+    if pattern is None:
+        return True
+    number = re.escape(" ".join(_bare(raw).split()))
+    return re.search(rf"{number}\s*{pattern}", " ".join(quote.split()), re.IGNORECASE) is not None
 
 
 def _bare(raw: str) -> str:
@@ -62,11 +111,18 @@ def to_extraction(reading: BillReading, doc_id: str, text: str, *, model: str) -
     """Parse and ground a reading. Anything unverifiable is marked ungrounded."""
     fields: list[Field] = []
     style = number_style(text)
-    category = {"electricity": "electricity", "gas": "natural_gas"}.get(reading.kind)
+    category = {
+        "electricity": "electricity",
+        "gas": "natural_gas",
+        "district_heat": "district_heat",
+        "heating_oil": "heating_oil",
+    }.get(reading.kind)
     periods = {}
 
     def add(name: str, quoted: Quoted, value: object, unit: str | None) -> None:
         grounded = value is not None and is_grounded(quoted.raw, quoted.quote, text)
+        grounded = grounded and (_unit_follows(quoted.raw, quoted.quote, unit)
+                                 or _unit_in_header(unit, reading.unit_quote, text))
         label = _REQUIRED_LABEL.get(name)
         if label and not re.search(label, quoted.quote, re.IGNORECASE):
             grounded = False
@@ -99,6 +155,29 @@ def to_extraction(reading: BillReading, doc_id: str, text: str, *, model: str) -
                 continue
             number = parse_number(_bare(quoted.raw), style)
             add(name, quoted, None if number is None else float(number), unit)
+
+        base = "consumption_kwh" if reading.kind == "electricity" else "energy_kwh"
+        seen_quotes: set[str] = set()
+        for index, quoted in enumerate(reading.energy_kwh_parts, 1):
+            number = parse_number(_bare(quoted.raw), style)
+            # The same line listed twice would be counted twice: only the first one counts.
+            key = " ".join(quoted.quote.split()).casefold()
+            add(f"{base}_part_{index}", quoted, None if number is None or key in seen_quotes
+                else float(number), "kWh")
+            seen_quotes.add(key)
+
+        for index, quoted in enumerate(reading.estimated_readings, 1):
+            add(f"estimated_reading_{index}", quoted, True, None)
+        if reading.meter_change is not None:
+            add("meter_change", reading.meter_change, True, None)
+
+        for name in ("invoice_number", "corrects_invoice", "supplier", "carrier"):
+            quoted = getattr(reading, name)
+            if quoted is not None and quoted.raw.strip():
+                add(name, quoted, quoted.raw.strip(), None)
+        if reading.issue_date is not None:
+            parsed = parse_date(_bare(reading.issue_date.raw))
+            add("issue_date", reading.issue_date, parsed.isoformat() if parsed else None, "date")
 
         if reading.energy_basis and reading.energy_basis_quote:
             quote = reading.energy_basis_quote
@@ -135,6 +214,12 @@ _RULES = {
     ),
     "zustandszahl": rf"(?:Zustandszahl)\s*:\s*{_NUM}",
 }
+_TEXT_RULES = {
+    "invoice_number": r"(?:Rechnungsnummer|Invoice number)\s*:\s*([A-Za-z0-9][A-Za-z0-9/-]*)",
+    "issue_date": rf"(?:Rechnungsdatum|Invoice date)\s*:\s*{_DATE}",
+    "corrects_invoice": r"(?:Ersetzt Rechnung|Replaces invoice)\s*:?\s*([A-Za-z0-9][A-Za-z0-9/-]*)",
+    "supplier": r"(?:Lieferant|Supplier)\s*:\s*(.+?)\s*$",
+}
 
 
 def rule_reader(text: str) -> BillReading:
@@ -155,19 +240,31 @@ def rule_reader(text: str) -> BillReading:
     else:
         kind = "other"
 
+    extra: dict[str, Quoted | None] = {name: None for name in _TEXT_RULES}
+    for name, pattern in _TEXT_RULES.items():
+        for line in lines:
+            if match := re.search(pattern, line, re.IGNORECASE):
+                extra[name] = Quoted(raw=match.group(1), quote=line)
+                break
+
     basis = basis_quote = None
     for line in lines:
         if kind == "gas" and (match := re.search(r"brennwert|heizwert", line, re.IGNORECASE)):
             basis, basis_quote = match.group(0).casefold(), line
             break
-    return BillReading(kind=kind, energy_basis=basis, energy_basis_quote=basis_quote, **values)
+    return BillReading(
+        kind=kind, energy_basis=basis, energy_basis_quote=basis_quote, **values, **extra
+    )
 
 
 _INSTRUCTIONS = """Read one utility bill (German or English) and report what is printed.
 
-First set `kind`:
+Return one section per energy type. A file that bills both electricity and gas gets two
+sections. In each section set `kind`:
 - "electricity" for an electricity bill (Stromrechnung, Stromverbrauch),
 - "gas" for a natural gas bill (Gasrechnung, Gasverbrauch, Gasvolumen),
+- "district_heat" for district or local heating (Fernwärme, Nahwärme, Fernheizwasser),
+- "heating_oil" for heating oil (Heizöl),
 - "other" only if it is neither.
 
 For each value give `raw` and `quote`.
@@ -180,12 +277,55 @@ Zustandszahl; never fill it from another line. `energy_kwh` is the billed energy
 in kWh, not a meter reading. Do not convert units, calculate, or reformat anything.
 `energy_basis` is set only if the bill itself says Brennwert or Heizwert, with that line in
 `energy_basis_quote`.
+
+If the bill prints no single total but lists consumption per sub-period, put each sub-period
+consumption line in `energy_kwh_parts` and leave `energy_kwh` null. Never list a subtotal
+together with the lines it adds up.
+In `estimated_readings`, list each meter-reading line the bill itself marks as estimated,
+calculated or extrapolated (for example "geschätzt", "rechnerisch ermittelt", "Errechnet",
+"Hochrechnung", "Ersatzwert"), with `raw` being the marker as printed on that line. Use the
+bill's own legend to decide; if there is no legend, list nothing.
+`meter_change` is a line showing the meter was swapped (e.g. "Wechsel", "Gerätewechsel"),
+with `raw` being the marker on that line.
+Also give, when printed: `invoice_number`, `issue_date`, `supplier` (the company that issued
+the bill), and `corrects_invoice` (the invoice number a corrected bill says it replaces).
 """
 
 
 def llm_reader(client: LLMClient) -> Reader:
-    def read(text: str) -> BillReading:
+    def read(text: str) -> BillDocument:
         prompt = f"{_INSTRUCTIONS}\n{format_untrusted_source(text)}"
-        return client.generate(prompt, BillReading, prompt_version=PROMPT_VERSION)
+        return client.generate(prompt, BillDocument, prompt_version=PROMPT_VERSION)
+
+    return read
+
+
+def text_key(text: str) -> str:
+    """Stable key for a document text, used to match saved readings to documents."""
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def load_readings(path: Path) -> tuple[str, dict[str, BillDocument]]:
+    """Load saved readings.
+
+    Format: {"reader": name, "documents": {text_key: {"doc": ..., "sections": [...]}}}; a single
+    "reading" instead of "sections" is also accepted.
+    """
+    data = json.loads(Path(path).read_text(encoding="utf-8"))
+    readings = {}
+    for key, entry in data["documents"].items():
+        sections = entry["sections"] if "sections" in entry else [entry["reading"]]
+        readings[key] = BillDocument(sections=[BillReading.model_validate(s) for s in sections])
+    return data["reader"], readings
+
+
+def replay_reader(readings: dict[str, BillDocument]) -> Reader:
+    """Return saved readings, for example from a model run elsewhere. Unknown texts fail loudly."""
+
+    def read(text: str) -> BillDocument:
+        key = text_key(text)
+        if key not in readings:
+            raise KeyError("no saved reading for this document text")
+        return readings[key]
 
     return read
